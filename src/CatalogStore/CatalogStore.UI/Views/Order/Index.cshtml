@@ -24,6 +24,13 @@
 <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
     <div>
         <h1 class="mb-0">@(isBodega ? "Órdenes pendientes" : isAdmin ? "Órdenes" : "Mis órdenes")</h1>
+        @if (!string.IsNullOrEmpty(ViewData["Seller"] as string))
+        {
+            <div class="order-list-filter">
+                Vendedor: <strong>@ViewData["Seller"]</strong>
+                <a asp-action="Index" class="order-list-filter-clear">Quitar filtro <i class="fa-solid fa-xmark" aria-hidden="true"></i></a>
+            </div>
+        }
         @if (clientId.HasValue)
         {
             <div class="order-list-filter">
@@ -45,7 +52,7 @@
     {
         var active = tab.Value == status;
         <a class="catalog-pill @(active ? "active" : "")" aria-current="@(active ? "page" : null)"
-           asp-action="Index" asp-route-status="@(tab.Value.HasValue ? (int?)tab.Value.Value : null)" asp-route-clientId="@clientId">@tab.Label</a>
+           asp-action="Index" asp-route-status="@(tab.Value.HasValue ? (int?)tab.Value.Value : null)" asp-route-clientId="@clientId" asp-route-seller="@(ViewData["Seller"] as string)">@tab.Label</a>
     }
 </nav>
 }

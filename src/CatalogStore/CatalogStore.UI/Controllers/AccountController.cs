@@ -35,6 +35,15 @@ namespace CatalogStore.UI.Controllers
             return View();
         }
 
+        // GET: Account/AccessDenied — la cookie manda acá cuando el rol de la persona no puede ver la página pedida.
+        [HttpGet]
+        public IActionResult AccessDenied()
+        {
+            // 403 de verdad (no un 200): así los fetch de la UI lo tratan como error.
+            Response.StatusCode = StatusCodes.Status403Forbidden;
+            return View();
+        }
+
         // ───────── Olvidé mi contraseña y enlaces del correo (públicos) ─────────
         // Usan el cliente BackendApiAuth: no hay sesión, así que no hace falta el JwtDelegatingHandler.
 

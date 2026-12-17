@@ -620,9 +620,9 @@ namespace CatalogStore.BackendAPI.Services.Orders
         }
 
         // El vendedor siempre ve solo sus órdenes, aunque no lo pida.
-        public async Task<List<OrderListItemDTO>> GetListAsync(OrderStatus? status, int? clientId, string user, bool isAdmin)
+        public async Task<List<OrderListItemDTO>> GetListAsync(OrderStatus? status, int? clientId, string user, bool isAdmin, string? seller = null)
         {
-            var rows = await _orderRepository.GetListAsync(status, clientId, isAdmin ? null : user);
+            var rows = await _orderRepository.GetListAsync(status, clientId, isAdmin ? (string.IsNullOrWhiteSpace(seller) ? null : seller.Trim()) : user);
             return rows.Select(r => new OrderListItemDTO
             {
                 OrderID = r.Order.OrderID,

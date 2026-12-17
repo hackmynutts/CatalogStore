@@ -1,0 +1,45 @@
+@model CatalogStore.UI.Models.Goals.GoalPeriod
+@using CatalogStore.UI.Models.Goals
+@{
+    var monthLabel = GoalUi.MonthName(Model.Year, Model.Month);
+}
+@* Editar o definir las metas de un vendedor *@
+<div class="modal fade" id="goalModal" tabindex="-1" aria-labelledby="goalModalTitle" aria-hidden="true">
+    <div class="modal-dialog">
+        <form class="modal-content" id="goalForm" novalidate>
+            <div class="modal-header">
+                <h5 class="modal-title" id="goalModalTitle">Metas de <span id="goalModalSeller"></span></h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+            <div class="modal-body">
+                <p class="goal-modal-month">@monthLabel</p>
+                <input type="hidden" id="goalSeller" />
+                <input type="hidden" id="goalRowVersion" />
+                <input type="hidden" id="goalYear" value="@Model.Year" />
+                <input type="hidden" id="goalMonth" value="@Model.Month" />
+
+                <div class="mb-3">
+                    <label for="goalSold" class="form-label">Vendido sin IVA (₡)</label>
+                    <input type="number" class="form-control" id="goalSold" min="0" step="0.01" inputmode="decimal" autocomplete="off" />
+                    <div class="invalid-feedback" id="goalSoldError"></div>
+                </div>
+                <div class="mb-3">
+                    <label for="goalCollected" class="form-label">Cobrado sin IVA (₡)</label>
+                    <input type="number" class="form-control" id="goalCollected" min="0" step="0.01" inputmode="decimal" autocomplete="off" />
+                    <div class="invalid-feedback" id="goalCollectedError"></div>
+                </div>
+                <div class="mb-2">
+                    <label for="goalCount" class="form-label">Cantidad de ventas</label>
+                    <input type="number" class="form-control" id="goalCount" min="0" step="1" inputmode="numeric" autocomplete="off" />
+                    <div class="invalid-feedback" id="goalCountError"></div>
+                </div>
+                <p class="goal-modal-help">Dejá una meta en 0 si no querés medir esa métrica.</p>
+                <div class="alert alert-danger py-2 mb-0" id="goalFormError" role="alert" hidden></div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+                <button type="submit" class="btn btn-brand" style="width:auto; padding-left:24px; padding-right:24px;" id="goalSubmit">Guardar</button>
+            </div>
+        </form>
+    </div>
+</div>

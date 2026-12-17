@@ -1,0 +1,245 @@
+@model CatalogStore.UI.Models.Seller.SellerProfileViewModel
+@using CatalogStore.UI.Models.Goals
+@using CatalogStore.UI.Models.Order
+@using CatalogStore.UI.Models.Sales
+@{
+    ViewData["Title"] = Model.DisplayName;
+    var u = Model.User;
+    var p = Model.Period;
+    var pr = Model.Progress;
+    var email = Uri.EscapeDataString(u.Email);
+    var (py, pm) = GoalUi.Shift(p.Year, p.Month, -1);
+    var (ny, nm) = GoalUi.Shift(p.Year, p.Month, 1);
+    var monthLabel = GoalUi.MonthName(p.Year, p.Month);
+    bool isSelf = string.Equals(u.Id.ToString(), ViewData["SelfId"] as string, StringComparison.OrdinalIgnoreCase);
+    var recentSales = Model.Sales.Take(6).ToList();
+    var openOrders = Model.OpenOrders.Take(6).ToList();
+    string RoleText = u.Roles.Count == 0 ? "Sin rol" : string.Join(", ", u.Roles);
+}
+
+<form id="goalsTokenForm" hidden>@Html.AntiForgeryToken()</form>
+
+<div class="detail-header" id="sellerDetails" data-user-id="@u.Id" data-user-name="@Model.DisplayName" data-active="@(u.IsActive ? "true" : "false")">
+    <div class="detail-header-left">
+        <div class="seller-avatar seller-avatar-lg" aria-hidden="true">@Model.Initials</div>
+        <div>
+            <h1 class="detail-title">@Model.DisplayName</h1>
+            <div class="detail-subtitle">
+                <span>@u.Email</span>
+                <span class="badge badge-role">@RoleText</span>
+                @if (u.IsActive)
+                {
+                    <span class="badge badge-status-active">Activo</span>
+                }
+                else
+                {
+                    <span class="badge badge-status-inactive">Inactivo</span>
+                }
+                @if (!u.HasPassword)
+                {
+                    <span class="badge badge-invite-pending" title="Todavía no creó su contraseña">Invitación pendiente</span>
+                }
+            </div>
+        </div>
+    </div>
+    <div class="detail-actions">
+        <a asp-controller="User" asp-action="Index" asp-route-edit="@u.Id" class="btn btn-sm btn-outline-secondary" style="width:auto;" title="Editar nombre, correo, rol y notificaciones"><i class="fa-solid fa-user-pen" aria-hidden="true"></i> Editar usuario</a>
+        @if (!isSelf)
+        {
+            <button type="button" class="btn btn-sm @(u.IsActive ? "btn-outline-danger" : "btn-outline-success")" style="width:auto;" data-action="toggle-active">
+                <i class="fa-solid @(u.IsActive ? "fa-user-slash" : "fa-user-check")" aria-hidden="true"></i> @(u.IsActive ? "Inactivar" : "Reactivar")
+            </button>
+        }
+        <a asp-action="Index" class="btn btn-sm btn-outline-secondary js-back" style="width:auto;"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Volver</a>
+    </div>
+</div>
+
+@if (!u.IsActive)
+{
+    <div class="order-state-note order-state-note-voided" role="status">
+        <i class="fa-solid fa-user-slash" aria-hidden="true"></i>
+        <span>Este usuario está inactivo: no puede iniciar sesión. Sus ventas, órdenes y metas se conservan.</span>
+    </div>
+}
+
+<nav class="goal-month-nav mb-3" aria-label="Mes">
+    <a asp-action="Details" asp-route-id="@u.Id" asp-route-year="@py" asp-route-month="@pm" class="goal-month-btn" title="Mes anterior" aria-label="Mes anterior"><i class="fa-solid fa-chevron-left" aria-hidden="true"></i></a>
+    <span class="goal-month-label" aria-live="polite">@monthLabel</span>
+    <a asp-action="Details" asp-route-id="@u.Id" asp-route-year="@ny" asp-route-month="@nm" class="goal-month-btn" title="Mes siguiente" aria-label="Mes siguiente"><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></a>
+    @if (p.Phase != GoalPhase.Current)
+    {
+        <a asp-action="Details" asp-route-id="@u.Id" class="goal-month-today">Ir al mes actual</a>
+    }
+</nav>
+
+@* Cuatro indicadores del mismo tamaño: lo del mes y lo que le deben por sus ventas *@
+<section class="kpi-grid mb-4" aria-label="Resumen del vendedor">
+    <div class="kpi-tile">
+        <span class="kpi-label">Vendido sin IVA</span>
+        <span class="kpi-value">@GoalUi.Money(pr.Sold.Actual)</span>
+        <span class="kpi-meta">@(pr.Sold.Target > 0 ? $"{GoalUi.Percent(pr.Sold.Percent)} de {GoalUi.Target(pr.Sold.Target, true)}" : "Sin meta")</span>
+    </div>
+    <div class="kpi-tile">
+        <span class="kpi-label">Cobrado sin IVA</span>
+        <span class="kpi-value kpi-value-ok">@GoalUi.Money(pr.Collected.Actual)</span>
+        <span class="kpi-meta">@(pr.Collected.Target > 0 ? $"{GoalUi.Percent(pr.Collected.Percent)} de {GoalUi.Target(pr.Collected.Target, true)}" : "Sin meta")</span>
+    </div>
+    <div class="kpi-tile">
+        <span class="kpi-label">Ventas del mes</span>
+        <span class="kpi-value">@pr.SalesCount.Actual.ToString("N0")</span>
+        <span class="kpi-meta">@(pr.SalesCount.Target > 0 ? $"{GoalUi.Percent(pr.SalesCount.Percent)} de {pr.SalesCount.Target:N0}" : "Sin meta")</span>
+    </div>
+    <div class="kpi-tile @(Model.OverdueCount > 0 ? "kpi-tile-alert" : "")">
+        <span class="kpi-label">Por cobrar</span>
+        <span class="kpi-value @(Model.OverdueCount > 0 ? "kpi-value-danger" : Model.Receivable > 0 ? "kpi-value-warn" : "")">@SalesUi.Money(Model.Receivable)</span>
+        <span class="kpi-meta">@(Model.OverdueCount == 0 ? "Sin ventas vencidas" : Model.OverdueCount == 1 ? "1 venta vencida" : $"{Model.OverdueCount} ventas vencidas")</span>
+    </div>
+</section>
+
+<div class="row">
+    <div class="col-lg-8">
+        <div class="info-card">
+            <h2 class="info-card-title">
+                <i class="fa-solid fa-bullseye"></i> Metas de @monthLabel
+                @if (p.Editable)
+                {
+                    <button type="button" class="btn btn-sm btn-outline-primary goal-edit-btn seller-edit-goal"
+                            data-seller="@pr.Seller" data-seller-name="@Model.DisplayName"
+                            data-sold="@GoalUi.Input(pr.Sold.Target)" data-collected="@GoalUi.Input(pr.Collected.Target)" data-count="@GoalUi.Input(pr.SalesCount.Target)"
+                            data-rv="@pr.RowVersion" data-has-goal="@(pr.HasGoal ? "1" : "0")">
+                        <i class="fa-solid fa-pen-to-square" aria-hidden="true"></i> @(pr.HasGoal ? "Editar metas" : "Definir metas")
+                    </button>
+                }
+            </h2>
+            <div class="seller-goals">
+                <partial name="~/Views/Goals/_GoalMetric.cshtml" model="@(new GoalMetricView("Vendido sin IVA", pr.Sold, true, p))" />
+                <partial name="~/Views/Goals/_GoalMetric.cshtml" model="@(new GoalMetricView("Cobrado sin IVA", pr.Collected, true, p))" />
+                <partial name="~/Views/Goals/_GoalMetric.cshtml" model="@(new GoalMetricView("Cantidad de ventas", pr.SalesCount, false, p))" />
+            </div>
+            @if (!p.Editable)
+            {
+                <p class="order-hint mt-2 mb-0"><i class="fa-solid fa-lock" aria-hidden="true"></i> Mes cerrado: las metas ya no se pueden cambiar.</p>
+            }
+        </div>
+
+        <div class="info-card">
+            <h2 class="info-card-title">
+                <i class="fa-solid fa-receipt"></i> Ventas recientes
+                <a asp-controller="Sales" asp-action="Index" asp-route-seller="@u.Email" class="seller-card-link">Ver todas (@Model.Sales.Count)</a>
+            </h2>
+            @if (!recentSales.Any())
+            {
+                <div class="app-table-empty">
+                    <i class="fa-solid fa-receipt"></i>
+                    <span>Todavía no tiene ventas.</span>
+                </div>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table app-table seller-table">
+                        <thead>
+                            <tr>
+                                <th>Venta</th>
+                                <th>Cliente</th>
+                                <th class="d-none d-xxl-table-cell">Fecha</th>
+                                <th class="text-end">Total</th>
+                                <th class="text-end">Saldo</th>
+                                <th>Estado</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var s in recentSales)
+                            {
+                                <tr>
+                                    <td><a asp-controller="Sales" asp-action="Details" asp-route-id="@s.SalesHeaderID" class="order-number-link">@s.SaleNumber</a></td>
+                                    <td>@s.ClientName</td>
+                                    <td class="d-none d-xxl-table-cell" data-text="@s.SaleDate.ToString("yyyy-MM-dd HH:mm")">@s.SaleDate.ToString("dd/MM/yyyy")</td>
+                                    <td class="text-end order-amount">@SalesUi.Money(s.TotalAmount)</td>
+                                    <td class="text-end order-amount">@(s.PaymentStatus == PaymentStatus.Voided ? "—" : SalesUi.Money(s.Balance))</td>
+                                    <td>
+                                        <span class="badge @SalesUi.StatusBadge(s.PaymentStatus)">@s.PaymentStatusName</span>
+                                        @if (s.IsOverdue)
+                                        {
+                                            <span class="badge badge-overdue">@(s.DaysOverdue == 1 ? "1 día" : $"{s.DaysOverdue} días")</span>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="info-card">
+            <h2 class="info-card-title">
+                <i class="fa-solid fa-file-invoice"></i> Órdenes abiertas
+                <a asp-controller="Order" asp-action="Index" asp-route-seller="@u.Email" class="seller-card-link">Ver todas (@Model.Orders.Count)</a>
+            </h2>
+            @if (!openOrders.Any())
+            {
+                <div class="app-table-empty">
+                    <i class="fa-solid fa-basket-shopping"></i>
+                    <span>No tiene órdenes en proceso ni pendientes.</span>
+                </div>
+            }
+            else
+            {
+                <ul class="seller-list">
+                    @foreach (var o in openOrders)
+                    {
+                        <li>
+                            <div>
+                                <a asp-controller="Order" asp-action="Details" asp-route-id="@o.OrderID" class="order-number-link">@o.OrderNumber</a>
+                                <span class="seller-list-sub">@o.ClientName</span>
+                            </div>
+                            <div class="text-end">
+                                <span class="badge @OrderStatusStyle.BadgeClass(o.OrderStatus)">@o.OrderStatusName</span>
+                                <span class="seller-list-sub order-amount">@SalesUi.Money(o.OrderTotalAmount)</span>
+                            </div>
+                        </li>
+                    }
+                </ul>
+            }
+        </div>
+
+        <div class="info-card">
+            <h2 class="info-card-title"><i class="fa-solid fa-clock-rotate-left"></i> Historial de metas</h2>
+            @if (!Model.History.Any(h => h.Progress.HasGoal))
+            {
+                <p class="order-hint mb-0">Todavía no hay metas de meses anteriores.</p>
+            }
+            else
+            {
+                <ul class="seller-list">
+                    @foreach (var h in Model.History)
+                    {
+                        <li>
+                            <a asp-action="Details" asp-route-id="@u.Id" asp-route-year="@h.Year" asp-route-month="@h.Month" class="seller-history-month">@GoalUi.MonthName(h.Year, h.Month)</a>
+                            <span class="seller-history-pcts">
+                                @if (h.Progress.HasGoal)
+                                {
+                                    <span class="goal-status @GoalUi.StatusClass(h.Progress.Sold.Status)" title="Vendido">@GoalUi.Percent(h.Progress.Sold.Percent)</span>
+                                }
+                                else
+                                {
+                                    <span class="seller-list-sub">Sin meta</span>
+                                }
+                            </span>
+                        </li>
+                    }
+                </ul>
+            }
+        </div>
+    </div>
+</div>
+
+<partial name="~/Views/Goals/_GoalModal.cshtml" model="p" />
+
+@section Scripts {
+    <script src="~/js/goals-team.js" asp-append-version="true"></script>
+    <script src="~/js/seller-details.js" asp-append-version="true"></script>
+}

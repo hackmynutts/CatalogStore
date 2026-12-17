@@ -16,7 +16,7 @@
     <header>
         @{
             var currentController = ViewContext.RouteData.Values["controller"]?.ToString();
-            var ventasControllers = new[] { "Client", "Sales", "Vendedor", "Goals", "Reports" };
+            var ventasControllers = new[] { "Client", "Sales", "Seller", "Goals", "Reports" };
             var currentAction = ViewContext.RouteData.Values["action"]?.ToString();
             bool canOperate = User.IsInRole("Admin") || User.IsInRole("AdminIT") || User.IsInRole("Vendedor");
         }
@@ -114,6 +114,7 @@
                                                         <li><a class="dropdown-item" asp-controller="Status" asp-action="Index">Estados</a></li>
                                                         <li><a class="dropdown-item" asp-controller="User" asp-action="Index">Usuarios</a></li>
                                                         <li><a class="dropdown-item" asp-controller="Seller" asp-action="Index">Vendedores</a></li>
+                                                        <li><a class="dropdown-item" asp-controller="Reports" asp-action="Index">Reportes</a></li>
                                                     </ul>
                                                 </li>
                                                 @* ── Grupo: Operacional ── *@
@@ -142,8 +143,7 @@
                                                                 <li><a class="dropdown-item" asp-controller="Product" asp-action="IndexAdmin">Productos</a></li>
                                                             </ul>
                                                         </li>
-                                                        <li><a class="dropdown-item" asp-controller="Vendedor" asp-action="Index">Vendedores</a></li>
-                                                        <li><a class="dropdown-item" asp-controller="Sales" asp-action="Index">Ventas</a></li>
+                                                        <li><a class="dropdown-item" asp-controller="Seller" asp-action="Index">Vendedores</a></li>
                                                         <li class="dropdown dropend">
                                                             <a class="dropdown-item dropdown-toggle"
                                                                href="#"
@@ -198,6 +198,7 @@
                         @* Bodega: solo inventario, órdenes, productos y ventas (alfabético). *@
                         @if (User.IsInRole("Bodega"))
                         {
+                            <li class="nav-item"><a class="nav-link @(currentController == "Client" ? "active" : "")" asp-area="" asp-controller="Client" asp-action="Index">Clientes</a></li>
                             <li class="nav-item"><a class="nav-link @(currentController == "Inventory" || currentController == "InventoryLine" ? "active" : "")" asp-area="" asp-controller="Inventory" asp-action="Index">Inventario</a></li>
                             <li class="nav-item"><a class="nav-link @(currentController == "Order" ? "active" : "")" asp-area="" asp-controller="Order" asp-action="Index">Órdenes</a></li>
                             <li class="nav-item"><a class="nav-link @(currentController == "Product" || currentController == "ProductImage" ? "active" : "")" asp-area="" asp-controller="Product" asp-action="IndexAdmin">Productos</a></li>

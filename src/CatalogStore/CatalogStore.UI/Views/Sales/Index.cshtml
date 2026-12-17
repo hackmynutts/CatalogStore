@@ -40,6 +40,13 @@
                 <a asp-action="Index" asp-route-status="@(status.HasValue ? (int?)status.Value : null)" asp-route-overdue="@(overdue ? "true" : null)" class="order-list-filter-clear">Quitar filtro <i class="fa-solid fa-xmark" aria-hidden="true"></i></a>
             </div>
         }
+        @if (!string.IsNullOrEmpty(ViewData["Seller"] as string))
+        {
+            <div class="order-list-filter">
+                Vendedor: <strong>@ViewData["Seller"]</strong>
+                <a asp-action="Index" class="order-list-filter-clear">Quitar filtro <i class="fa-solid fa-xmark" aria-hidden="true"></i></a>
+            </div>
+        }
     </div>
     <div class="d-flex gap-2 flex-wrap">
         @if (!isBodega)
@@ -86,7 +93,7 @@
            asp-action="Index"
            asp-route-status="@(tab.Status.HasValue ? (int?)tab.Status.Value : null)"
            asp-route-overdue="@(tab.Overdue ? "true" : null)"
-           asp-route-clientId="@clientId">@tab.Label</a>
+           asp-route-clientId="@clientId" asp-route-seller="@(ViewData["Seller"] as string)">@tab.Label</a>
     }
 </nav>
 

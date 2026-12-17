@@ -21,6 +21,16 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     });
 
+    // Llegar con ?edit=<id> (desde el perfil de un vendedor) abre directo la edición de ese usuario.
+    const editId = new URLSearchParams(location.search).get('edit');
+    if (editId) {
+        const target = Array.from(document.querySelectorAll('.btn-edit-user')).find(b => b.getAttribute('data-id').toLowerCase() === editId.toLowerCase());
+        if (target) {
+            history.replaceState(null, '', location.pathname);
+            target.click();
+        }
+    }
+
     function wireEditForm() {
         const form = modalContent.querySelector('#editUserForm');
         form.addEventListener('submit', async function (e) {

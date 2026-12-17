@@ -208,6 +208,40 @@ body::before {
     margin-bottom: 24px;
 }
 
+.status-icon {
+    width: 64px;
+    height: 64px;
+    margin: 0 auto 16px;
+    border-radius: 50%;
+    background: var(--brand-primary-light);
+    color: var(--brand-primary);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.5rem;
+}
+
+.status-account {
+    font-size: 0.85rem;
+    color: var(--text-muted);
+    padding: 12px 0;
+    margin-bottom: 20px;
+    border-top: 1px solid var(--border-color);
+    border-bottom: 1px solid var(--border-color);
+    overflow-wrap: anywhere;
+}
+
+.status-account .badge {
+    margin-left: 6px;
+}
+
+.status-actions {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
 
 /* ---------- Página de autenticación (login/registro) ---------- */
 
@@ -3551,3 +3585,257 @@ input[type="search"]::-webkit-search-decoration {
     font-size: 0.85rem;
     resize: vertical;
 }
+
+/* ==========================================================================
+   Vendedores — lista de perfiles y perfil individual
+   Mismas piezas que el resto del sistema (info-card, kpi-grid, goal-bar, badges); solo se agrega la tarjeta de perfil.
+   ========================================================================== */
+
+.seller-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 16px;
+}
+
+.seller-toolbar .seller-search {
+    flex: 1 1 260px;
+    max-width: 380px;
+    margin-bottom: 0;
+}
+
+.seller-pill-count {
+    margin-left: 4px;
+    font-size: 0.72rem;
+    opacity: 0.7;
+}
+
+.seller-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 16px;
+}
+
+.seller-grid > [hidden] {
+    display: none !important;
+}
+
+.seller-card {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 20px 22px;
+    background: var(--bg-card);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-card);
+    color: var(--text-color);
+    text-decoration: none;
+    border: 1px solid transparent;
+    transition: box-shadow 0.18s ease, border-color 0.18s ease;
+}
+
+.seller-card:hover,
+.seller-card:focus-visible {
+    box-shadow: var(--shadow-card-hover);
+    border-color: var(--brand-primary);
+    color: var(--text-color);
+}
+
+.seller-card:focus-visible {
+    outline: 2px solid var(--brand-primary);
+    outline-offset: 2px;
+}
+
+.seller-card.is-inactive {
+    background: #fafafa;
+}
+
+.seller-card.is-inactive .seller-name,
+.seller-card.is-inactive .seller-metric-value {
+    color: var(--text-muted);
+}
+
+.seller-card-head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+}
+
+.seller-avatar {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: var(--brand-primary-light);
+    color: var(--brand-primary-dark);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 0.95rem;
+    letter-spacing: 0.3px;
+    flex-shrink: 0;
+}
+
+.seller-avatar-lg {
+    width: 56px;
+    height: 56px;
+    font-size: 1.15rem;
+}
+
+.seller-card-id {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.seller-name {
+    font-weight: 700;
+    font-size: 0.98rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.seller-email {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.seller-badges {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+
+.seller-card-metric {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.seller-metric-label {
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 0.4px;
+    text-transform: uppercase;
+    color: var(--text-muted);
+}
+
+.seller-metric-value {
+    font-size: 1.25rem;
+    font-weight: 700;
+    line-height: 1.1;
+}
+
+.seller-metric-sub {
+    font-size: 0.78rem;
+    color: var(--text-muted);
+}
+
+.seller-card-stats {
+    display: flex;
+    gap: 24px;
+    margin: 0;
+    padding-top: 12px;
+    border-top: 1px solid var(--border-color);
+}
+
+.seller-card-stats div {
+    display: flex;
+    flex-direction: column;
+}
+
+.seller-card-stats dt {
+    font-size: 0.68rem;
+    font-weight: 600;
+    letter-spacing: 0.4px;
+    text-transform: uppercase;
+    color: var(--text-muted);
+}
+
+.seller-card-stats dd {
+    margin: 0;
+    font-weight: 600;
+    font-size: 0.92rem;
+}
+
+/* Perfil */
+
+.seller-goals {
+    display: grid;
+    gap: 18px;
+}
+
+.seller-edit-goal {
+    margin-left: auto;
+}
+
+.seller-card-link {
+    margin-left: auto;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--brand-primary);
+    text-decoration: none;
+}
+
+.seller-card-link:hover {
+    text-decoration: underline;
+}
+
+.seller-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.seller-list li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.seller-list li:last-child {
+    border-bottom: 0;
+    padding-bottom: 0;
+}
+
+.seller-list li:first-child {
+    padding-top: 0;
+}
+
+.seller-list-sub {
+    display: block;
+    font-size: 0.78rem;
+    color: var(--text-muted);
+}
+
+.seller-history-month {
+    font-size: 0.88rem;
+    color: var(--text-color);
+    text-decoration: none;
+}
+
+.seller-history-month:hover {
+    color: var(--brand-primary);
+    text-decoration: underline;
+}
+
+.seller-table td {
+    vertical-align: middle;
+}
+
+@media (max-width: 575.98px) {
+    .seller-grid {
+        grid-template-columns: 1fr;
+    }
+}
+

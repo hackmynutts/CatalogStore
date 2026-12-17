@@ -51,7 +51,7 @@ namespace CatalogStore.BackendAPI.Controllers
 
         // GET api/Order?status=1&clientId=5 — el vendedor recibe solo sus órdenes
         [HttpGet]
-        public async Task<IActionResult> GetList([FromQuery] OrderStatus? status, [FromQuery] int? clientId)
+        public async Task<IActionResult> GetList([FromQuery] OrderStatus? status, [FromQuery] int? clientId, [FromQuery] string? seller = null)
         {
             if (PendingOnly)
             {
@@ -59,7 +59,7 @@ namespace CatalogStore.BackendAPI.Controllers
                     return Ok(new List<OrderListItemDTO>());
                 status = OrderStatus.Pending;
             }
-            return Ok(await _orderServices.GetListAsync(status, clientId, CurrentUser, SeesAll));
+            return Ok(await _orderServices.GetListAsync(status, clientId, CurrentUser, SeesAll, seller));
         }
 
         // GET api/Order/5

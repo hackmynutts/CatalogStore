@@ -13,7 +13,8 @@ namespace CatalogStore.BackendAPI.Services.Sales
 
         Task<SaleDTO?> GetAsync(int salesHeaderId, string user, bool isAdmin);
         Task<SaleDTO?> GetByOrderAsync(int orderId, string user, bool isAdmin);
-        Task<List<SaleListItemDTO>> GetListAsync(PaymentStatus? status, int? clientId, bool overdueOnly, string user, bool isAdmin);
+        // seller: solo lo respetan quienes ven todas las ventas (administración, Bodega); el vendedor siempre recibe las suyas.
+        Task<List<SaleListItemDTO>> GetListAsync(PaymentStatus? status, int? clientId, bool overdueOnly, string user, bool isAdmin, string? seller = null);
 
         Task<OperationResult> RegisterPaymentAsync(int salesHeaderId, AddSalePaymentDTO dto, string user, bool isAdmin);
         Task<OperationResult> VoidPaymentAsync(int salesHeaderId, int salesPaymentId, VoidSalePaymentDTO dto, string user, bool isAdmin);

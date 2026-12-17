@@ -113,8 +113,32 @@ namespace CatalogStore.BackendAPI.Services.Reports
                 }).ToList(),
                 Notes = { "Subtotal y descuento sin IVA. Las ventas anuladas no se incluyen en esta hoja." }
             };
+            var detailNew = new ReportSheet
+            {
+                Name = "Ventas NEW", Title = "Ventas NEW", Subtitle = subtitle,
+                Columns = new()
+                {
+                    new("Tipo", ColumnKind.Text), new("Fecha", ColumnKind.Date), new("Comprobante", ColumnKind.Text), new("Vendedor", ColumnKind.Text),
+                    new("Cliente", ColumnKind.Text), new("Moneda", ColumnKind.Text),  new("Subtotal", ColumnKind.Money, Total: true), new("IVA ₡", ColumnKind.Money, Total: true), 
+                    new("Total", ColumnKind.Money, Total: true), new("Estado", ColumnKind.Text)
+                },
+                Rows = sales.Select(s => new object?[]
+                {
+                    s.ApplyIva ? "Factura" : "Tiquete",   // Tipo
+                    Local(s.SaleDate).Date,               // Fecha
+                    s.InvoiceNumber ?? s.SaleNumber,      // Comprobante
+                    s.Seller,                             // Vendedor
+                    s.Client,                             // Cliente
+                    "CRC",                                // Moneda
+                    s.Subtotal,                           // Subtotal
+                    s.Iva,                                // IVA ₡
+                    s.Total,                              // Total
+                    s.Status.Humanize()                   // Estado
+                }).ToList(),
+                Notes = { "Subtotal y descuento sin IVA. Las ventas anuladas no se incluyen en esta hoja." }
+            };
 
-            var sheets = new List<ReportSheet> { detail };
+            var sheets = new List<ReportSheet> { detailNew };
             if (seller is null)
                 sheets.Add(new ReportSheet
                 {

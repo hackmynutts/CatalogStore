@@ -36,6 +36,7 @@ namespace CatalogStore.BackendAPI.Services.Orders
         // Lectura
         Task<OrderDTO?> GetAsync(int orderId, string user, bool isAdmin);
         Task<OrderDTO?> GetOpenByClientAsync(int clientId, string user, bool isAdmin);
-        Task<List<OrderListItemDTO>> GetListAsync(OrderStatus? status, int? clientId, string user, bool isAdmin);
+        // seller: solo lo respetan quienes ven todas las órdenes (administración, Bodega); el vendedor siempre recibe las suyas.
+        Task<List<OrderListItemDTO>> GetListAsync(OrderStatus? status, int? clientId, string user, bool isAdmin, string? seller = null);
     }
 }

@@ -9,7 +9,7 @@ namespace CatalogStore.BackendAPI.Controllers
     [Route("api/[controller]")]
     [ApiController]
 
-    [Authorize(Roles = "Admin,AdminIT,Vendedor")]
+    [Authorize(Roles = "Admin,AdminIT,Vendedor,Bodega")]
     public class ClientController : ControllerBase
     {
         private readonly IClientServices _services;
@@ -80,6 +80,7 @@ namespace CatalogStore.BackendAPI.Controllers
 
         // POST api/<ClientController>
         [HttpPost]
+        [Authorize(Roles = "Admin,AdminIT,Vendedor")]
         public async Task<IActionResult> Post([FromBody] AddClientDTO cliente)
         {
             bool isAdmin = User.IsInRole("Admin") || User.IsInRole("AdminIT");
@@ -92,6 +93,7 @@ namespace CatalogStore.BackendAPI.Controllers
 
         // PUT api/<ClientController>/5
         [HttpPut("{id}/update")]
+        [Authorize(Roles = "Admin,AdminIT,Vendedor")]
         public async Task<IActionResult> Put(int id, [FromBody] UpdateClientDTO cliente)
         {
             cliente.ModifiedBy = User.FindFirst(JwtRegisteredClaimNames.UniqueName)?.Value ?? "Sistema";
@@ -100,6 +102,7 @@ namespace CatalogStore.BackendAPI.Controllers
             return Ok(cliente);
         }
         [HttpPut("{id}/inactivate")]
+        [Authorize(Roles = "Admin,AdminIT")]
         public async Task<IActionResult> PutInactivate(int id, [FromBody] UpdateClientDTO cliente)
         {
             cliente.ModifiedBy = User.FindFirst(JwtRegisteredClaimNames.UniqueName)?.Value ?? "Sistema";

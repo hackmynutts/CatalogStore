@@ -30,8 +30,8 @@ namespace CatalogStore.BackendAPI.Controllers
 
         // GET api/Sale?status=0&clientId=5&overdue=true
         [HttpGet]
-        public async Task<IActionResult> GetList([FromQuery] PaymentStatus? status, [FromQuery] int? clientId, [FromQuery] bool overdue = false) =>
-            Ok(await _salesServices.GetListAsync(status, clientId, overdue, CurrentUser, SeesAll));
+        public async Task<IActionResult> GetList([FromQuery] PaymentStatus? status, [FromQuery] int? clientId, [FromQuery] bool overdue = false, [FromQuery] string? seller = null) =>
+            Ok(await _salesServices.GetListAsync(status, clientId, overdue, CurrentUser, SeesAll, seller));
 
         // GET api/Sale/5
         [HttpGet("{id:int}")]

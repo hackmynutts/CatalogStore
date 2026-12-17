@@ -46,6 +46,15 @@ namespace CatalogStore.BackendAPI.Controllers
         public async Task<IActionResult> GetMyHistory() =>
             Ok(await _goalServices.GetMyHistoryAsync(CurrentUser));
 
+        // GET api/Goal/history?seller=correo — los últimos 6 meses de un vendedor (perfil del vendedor, solo admin)
+        [HttpGet("history")]
+        [Authorize(Roles = "Admin,AdminIT")]
+        public async Task<IActionResult> GetSellerHistory([FromQuery] string seller)
+        {
+            if (string.IsNullOrWhiteSpace(seller)) return BadRequest(new { message = "El vendedor es obligatorio." });
+            return Ok(await _goalServices.GetMyHistoryAsync(seller.Trim()));
+        }
+
         // GET api/Goal/team?year=2026&month=10 — el avance de todos los vendedores
         [HttpGet("team")]
         [Authorize(Roles = "Admin,AdminIT")]

@@ -34,11 +34,12 @@ namespace CatalogStore.UI.Controllers
         // ───────── Páginas ─────────
 
         // GET: Order?status=1&clientId=5 — listado. El vendedor recibe solo sus órdenes (lo filtra la API).
-        public async Task<IActionResult> Index(OrderStatus? status, int? clientId)
+        public async Task<IActionResult> Index(OrderStatus? status, int? clientId, string? seller = null)
         {
             var query = new List<string>();
             if (status.HasValue) query.Add($"status={(int)status.Value}");
             if (clientId.HasValue) query.Add($"clientId={clientId.Value}");
+            if (!string.IsNullOrWhiteSpace(seller)) query.Add($"seller={Uri.EscapeDataString(seller.Trim())}");
             var url = "api/Order" + (query.Count > 0 ? "?" + string.Join("&", query) : string.Empty);
 
             var client = _httpClientFactory.CreateClient("BackendApi");
@@ -50,6 +51,7 @@ namespace CatalogStore.UI.Controllers
             ViewData["Status"] = status;
             ViewData["ClientId"] = clientId;
             ViewData["ClientName"] = clientId.HasValue ? orders.FirstOrDefault()?.ClientName : null;
+            ViewData["Seller"] = string.IsNullOrWhiteSpace(seller) ? null : seller.Trim();
             return View(orders);
         }
 
@@ -91,7 +93,7 @@ namespace CatalogStore.UI.Controllers
         // GET: Order/ProformaPdf/5 — la misma proforma como archivo PDF (Proforma-PRO-0000123.pdf)
         [Authorize(Roles = NoBodega)]
         [EnableRateLimiting(UiRateLimitPolicies.Pdf)]
-        public async Task<IActionResult> ProformaPdf(int id, [FromServices] IWebHostEnvironment env, [FromServices] IConfiguration config)
+        public async Task<IActionResult> ProformaPdf(int id, [FromServices] IWebHostEnvironment env, [FromServices] IConfiguration config, bool inline = false)
         {
             var (order, clientInfo, notFound) = await LoadProformaAsync(id);
             if (notFound) return NotFound();
@@ -103,7 +105,7 @@ namespace CatalogStore.UI.Controllers
                 .Select(x => (x ?? string.Empty).Trim()).Where(x => x.Length > 0));
             var document = new CatalogStore.UI.Documents.ProformaPdfDocument(order, clientInfo, OrderDocs.LocalNow(), contact,
                 logoPath is not null && System.IO.File.Exists(logoPath) ? await System.IO.File.ReadAllBytesAsync(logoPath) : null);
-            return File(QuestPDF.Fluent.GenerateExtensions.GeneratePdf(document), "application/pdf", $"Proforma-{OrderDocs.ProformaNumber(order.OrderNumber)}.pdf");
+            return CatalogStore.UI.Documents.PdfDelivery.Send(this, QuestPDF.Fluent.GenerateExtensions.GeneratePdf(document), $"Proforma-{OrderDocs.ProformaNumber(order.OrderNumber)}.pdf", inline);
         }
 
         // Orden abierta con productos + datos de contacto del cliente. notFound = la orden no existe o no es del vendedor;

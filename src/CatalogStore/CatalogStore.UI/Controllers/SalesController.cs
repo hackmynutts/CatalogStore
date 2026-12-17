@@ -20,12 +20,13 @@ namespace CatalogStore.UI.Controllers
         public SalesController(IHttpClientFactory httpClientFactory) { _httpClientFactory = httpClientFactory; }
 
         // GET: Sales?status=0&clientId=5&overdue=true — el vendedor recibe solo sus ventas (lo filtra la API).
-        public async Task<IActionResult> Index(PaymentStatus? status, int? clientId, bool overdue = false)
+        public async Task<IActionResult> Index(PaymentStatus? status, int? clientId, bool overdue = false, string? seller = null)
         {
             var query = new List<string>();
             if (status.HasValue) query.Add($"status={(int)status.Value}");
             if (clientId.HasValue) query.Add($"clientId={clientId.Value}");
             if (overdue) query.Add("overdue=true");
+            if (!string.IsNullOrWhiteSpace(seller)) query.Add($"seller={Uri.EscapeDataString(seller.Trim())}");
             var url = "api/Sale" + (query.Count > 0 ? "?" + string.Join("&", query) : string.Empty);
 
             var client = _httpClientFactory.CreateClient("BackendApi");
@@ -37,6 +38,7 @@ namespace CatalogStore.UI.Controllers
             ViewData["Status"] = status;
             ViewData["ClientId"] = clientId;
             ViewData["Overdue"] = overdue;
+            ViewData["Seller"] = string.IsNullOrWhiteSpace(seller) ? null : seller.Trim();
             ViewData["ClientName"] = clientId.HasValue ? sales.FirstOrDefault()?.ClientName : null;
             return View(sales);
         }
@@ -80,7 +82,7 @@ namespace CatalogStore.UI.Controllers
 
         // GET: Sales/ReceiptPdf/5 — el mismo comprobante como archivo PDF.
         [EnableRateLimiting(UiRateLimitPolicies.Pdf)]
-        public async Task<IActionResult> ReceiptPdf(int id, [FromServices] IWebHostEnvironment env, [FromServices] IConfiguration config)
+        public async Task<IActionResult> ReceiptPdf(int id, [FromServices] IWebHostEnvironment env, [FromServices] IConfiguration config, bool inline = false)
         {
             var sale = await LoadReceiptSaleAsync(id);
             if (sale is null) return NotFound();
@@ -92,7 +94,7 @@ namespace CatalogStore.UI.Controllers
             var saleLocal = TimeZoneInfo.ConvertTimeBySystemTimeZoneId(DateTime.SpecifyKind(sale.SaleDate, DateTimeKind.Utc), "America/Costa_Rica");
             var document = new Documents.SaleReceiptPdfDocument(sale, saleLocal, contact,
                 logoPath is not null && System.IO.File.Exists(logoPath) ? await System.IO.File.ReadAllBytesAsync(logoPath) : null);
-            return File(document.GeneratePdf(), "application/pdf", $"Comprobante-{sale.SaleNumber}.pdf");
+            return Documents.PdfDelivery.Send(this, document.GeneratePdf(), $"Comprobante-{sale.SaleNumber}.pdf", inline);
         }
 
         private async Task<SaleViewModel?> LoadReceiptSaleAsync(int id)
@@ -114,7 +116,7 @@ namespace CatalogStore.UI.Controllers
         // GET: Sales/InvoicePdf/5 — la misma factura como archivo PDF.
         // Solo la factura electrónica (ventas con IVA); las ventas sin IVA tienen su propio comprobante (ReceiptPdf).
         [EnableRateLimiting(UiRateLimitPolicies.Pdf)]
-        public async Task<IActionResult> InvoicePdf(int id, [FromServices] IWebHostEnvironment env, [FromServices] IConfiguration config)
+        public async Task<IActionResult> InvoicePdf(int id, [FromServices] IWebHostEnvironment env, [FromServices] IConfiguration config, bool inline = false)
         {
             var found = await LoadAcceptedInvoiceAsync(id);
             if (found is null) return RedirectToAction(nameof(Details), new { id });
@@ -123,7 +125,7 @@ namespace CatalogStore.UI.Controllers
             var logoPath = env.WebRootPath is null ? null : Path.Combine(env.WebRootPath, "img", "logos", "sam_desing-removebg-preview.png");
             var document = new Documents.InvoicePdfDocument(sale, invoice, InvoiceLocalTime(invoice), Documents.InvoiceIssuer.LegalName(config), Documents.InvoiceIssuer.Lines(config),
                 logoPath is not null && System.IO.File.Exists(logoPath) ? await System.IO.File.ReadAllBytesAsync(logoPath) : null);
-            return File(document.GeneratePdf(), "application/pdf", $"Factura-{invoice.Number}.pdf");
+            return Documents.PdfDelivery.Send(this, document.GeneratePdf(), $"Factura-{invoice.Number}.pdf", inline);
         }
 
         // GET: Sales/CreditNote/5 — la nota de crédito ACEPTADA de la venta (la que anuló su factura), para imprimirla.
@@ -138,7 +140,7 @@ namespace CatalogStore.UI.Controllers
 
         // GET: Sales/CreditNotePdf/5 — la misma nota de crédito como archivo PDF.
         [EnableRateLimiting(UiRateLimitPolicies.Pdf)]
-        public async Task<IActionResult> CreditNotePdf(int id, [FromServices] IWebHostEnvironment env, [FromServices] IConfiguration config)
+        public async Task<IActionResult> CreditNotePdf(int id, [FromServices] IWebHostEnvironment env, [FromServices] IConfiguration config, bool inline = false)
         {
             var found = await LoadAcceptedCreditNoteAsync(id);
             if (found is null) return RedirectToAction(nameof(Details), new { id });
@@ -147,7 +149,7 @@ namespace CatalogStore.UI.Controllers
             var logoPath = env.WebRootPath is null ? null : Path.Combine(env.WebRootPath, "img", "logos", "sam_desing-removebg-preview.png");
             var document = new Documents.InvoicePdfDocument(sale, creditNote, InvoiceLocalTime(creditNote), Documents.InvoiceIssuer.LegalName(config), Documents.InvoiceIssuer.Lines(config),
                 logoPath is not null && System.IO.File.Exists(logoPath) ? await System.IO.File.ReadAllBytesAsync(logoPath) : null, original);
-            return File(document.GeneratePdf(), "application/pdf", $"Nota-credito-{creditNote.Number}.pdf");
+            return Documents.PdfDelivery.Send(this, document.GeneratePdf(), $"Nota-credito-{creditNote.Number}.pdf", inline);
         }
 
         // Venta con IVA y una nota de crédito aceptada. La venta puede estar anulada (es justo lo que la nota habilita).

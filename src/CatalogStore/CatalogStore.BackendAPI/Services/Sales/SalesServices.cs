@@ -139,10 +139,10 @@ namespace CatalogStore.BackendAPI.Services.Sales
         }
 
         // El vendedor recibe siempre solo sus ventas, aunque no lo pida.
-        public async Task<List<SaleListItemDTO>> GetListAsync(PaymentStatus? status, int? clientId, bool overdueOnly, string user, bool isAdmin)
+        public async Task<List<SaleListItemDTO>> GetListAsync(PaymentStatus? status, int? clientId, bool overdueOnly, string user, bool isAdmin, string? seller = null)
         {
             var today = TodayLocal();
-            var rows = await _salesRepository.GetListAsync(status, clientId, isAdmin ? null : user, overdueOnly ? today : null);
+            var rows = await _salesRepository.GetListAsync(status, clientId, isAdmin ? (string.IsNullOrWhiteSpace(seller) ? null : seller.Trim()) : user, overdueOnly ? today : null);
             // Solo las ventas con IVA que no están anuladas pueden tener una factura para descargar.
             var withInvoice = await _invoiceRepository.GetSaleIdsWithAcceptedInvoiceAsync(
                 rows.Where(r => r.Sale.ApplyIva && r.Sale.PaymentStatus != PaymentStatus.Voided).Select(r => r.Sale.SalesHeaderID).ToList());

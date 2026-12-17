@@ -1,0 +1,107 @@
+@model CatalogStore.UI.Models.Seller.SellerIndexViewModel
+@using CatalogStore.UI.Models.Goals
+@{
+    ViewData["Title"] = "Vendedores";
+    var monthLabel = Model.Period.Year == 0 ? "" : GoalUi.MonthName(Model.Period.Year, Model.Period.Month);
+    int active = Model.Sellers.Count(s => s.User.IsActive);
+    int inactive = Model.Sellers.Count - active;
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+    <div>
+        <h1 class="mb-0">Vendedores</h1>
+        <div class="goal-phase-text">@(Model.Sellers.Count == 1 ? "1 vendedor" : $"{Model.Sellers.Count} vendedores")@(monthLabel.Length > 0 ? $" · avance de {monthLabel}" : "")</div>
+    </div>
+    <div class="d-flex gap-2 flex-wrap">
+        <a asp-controller="Goals" asp-action="Team" class="btn btn-outline-brand btn-sm" style="width:auto;"><i class="fa-solid fa-bullseye" aria-hidden="true"></i> Metas del equipo</a>
+        <a asp-controller="User" asp-action="Index" class="btn btn-outline-brand btn-sm" style="width:auto;"><i class="fa-solid fa-users-gear" aria-hidden="true"></i> Usuarios</a>
+    </div>
+</div>
+
+@if (!Model.Sellers.Any())
+{
+    <div class="app-table-empty">
+        <i class="fa-solid fa-users"></i>
+        <span>Todavía no hay vendedores. Creá usuarios con el rol Vendedor en Administración &gt; Usuarios.</span>
+    </div>
+}
+else
+{
+    <div class="seller-toolbar">
+        <div class="app-table-search-wrap seller-search">
+            <i class="fa-solid fa-magnifying-glass app-table-search-icon"></i>
+            <input type="text" class="app-table-search" id="sellerSearch" placeholder="Buscar por nombre o correo..." aria-label="Buscar vendedores" autocomplete="off" />
+        </div>
+        <nav class="catalog-filter-pills" aria-label="Filtrar por estado" id="sellerFilter">
+            <button type="button" class="catalog-pill active" data-filter="all" aria-pressed="true">Todos <span class="seller-pill-count">@Model.Sellers.Count</span></button>
+            <button type="button" class="catalog-pill" data-filter="active" aria-pressed="false">Activos <span class="seller-pill-count">@active</span></button>
+            @if (inactive > 0)
+            {
+                <button type="button" class="catalog-pill" data-filter="inactive" aria-pressed="false">Inactivos <span class="seller-pill-count">@inactive</span></button>
+            }
+        </nav>
+    </div>
+
+    <section class="seller-grid" id="sellerGrid" aria-label="Perfiles de vendedores">
+        @foreach (var c in Model.Sellers)
+        {
+            var p = c.Progress;
+            var sold = p?.Sold;
+            bool hasGoal = sold is not null && sold.Target > 0;
+            <a class="seller-card @(c.User.IsActive ? "" : "is-inactive")" asp-action="Details" asp-route-id="@c.User.Id"
+               data-state="@(c.User.IsActive ? "active" : "inactive")" data-search="@((c.DisplayName + " " + c.User.Email).ToLowerInvariant())"
+               aria-label="Ver el perfil de @c.DisplayName">
+                <div class="seller-card-head">
+                    <span class="seller-avatar" aria-hidden="true">@c.Initials</span>
+                    <div class="seller-card-id">
+                        <span class="seller-name">@c.DisplayName</span>
+                        <span class="seller-email">@c.User.Email</span>
+                    </div>
+                </div>
+                <div class="seller-badges">
+                    @if (c.User.IsActive)
+                    {
+                        <span class="badge badge-status-active">Activo</span>
+                    }
+                    else
+                    {
+                        <span class="badge badge-status-inactive">Inactivo</span>
+                    }
+                    @if (!c.User.HasPassword)
+                    {
+                        <span class="badge badge-invite-pending">Invitación pendiente</span>
+                    }
+                </div>
+                <div class="seller-card-metric">
+                    <span class="seller-metric-label">Vendido sin IVA</span>
+                    <span class="seller-metric-value">@GoalUi.Money(sold?.Actual ?? 0)</span>
+                    @if (hasGoal)
+                    {
+                        <div class="goal-bar @GoalUi.StatusClass(sold!.Status)" role="progressbar" aria-label="Avance de la meta de vendido"
+                             aria-valuemin="0" aria-valuemax="100" aria-valuenow="@Math.Min(sold.Percent ?? 0m, 100m).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture)">
+                            <div class="goal-bar-fill" style="width:@GoalUi.BarWidth(sold)"></div>
+                        </div>
+                        <span class="seller-metric-sub">@GoalUi.Percent(sold.Percent) de @GoalUi.Target(sold.Target, true)</span>
+                    }
+                    else
+                    {
+                        <span class="seller-metric-sub">Sin meta este mes</span>
+                    }
+                </div>
+                <dl class="seller-card-stats">
+                    <div><dt>Cobrado</dt><dd>@GoalUi.Money(p?.Collected.Actual ?? 0)</dd></div>
+                    <div><dt>Ventas</dt><dd>@((p?.SalesCount.Actual ?? 0).ToString("N0"))</dd></div>
+                </dl>
+            </a>
+        }
+    </section>
+
+    <div class="app-table-empty" id="sellerEmpty" hidden>
+        <i class="fa-solid fa-user-slash"></i>
+        <span>Ningún vendedor coincide con la búsqueda.</span>
+    </div>
+}
+
+@section Scripts {
+    <script src="~/js/seller-index.js" asp-append-version="true"></script>
+}
